@@ -28,9 +28,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material3.AppBarWithSearch
+import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ContainedLoadingIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.FloatingToolbarExitDirection
@@ -45,8 +44,11 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -100,7 +102,6 @@ import io.silentsea.geomac.utils.showsClipboardConfirmation
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Geomac(viewModel: GeomacViewModel = koinViewModel()) {
     val context = LocalContext.current
@@ -246,7 +247,9 @@ fun Geomac(viewModel: GeomacViewModel = koinViewModel()) {
     ) { file -> file?.let(viewModel::export) }
     val importLauncher = rememberFilePickerLauncher { file -> file?.let(viewModel::import) }
 
-    val searchScrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
+    val searchScrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(
+        canScroll = { !isSearchFocused }
+    )
     val toolbarScrollBehavior = FloatingToolbarDefaults.exitAlwaysScrollBehavior(
         exitDirection = FloatingToolbarExitDirection.Bottom
     )
@@ -260,20 +263,29 @@ fun Geomac(viewModel: GeomacViewModel = koinViewModel()) {
             .nestedScroll(searchScrollBehavior.nestedScrollConnection)
             .nestedScroll(toolbarScrollBehavior),
         topBar = {
-            AppBarWithSearch(
-                state = searchBarState,
-                scrollBehavior = searchScrollBehavior,
-                inputField = {
-                    SearchField(
-                        textFieldState = textFieldState,
-                        searchBarState = searchBarState,
-                        onSearch = {
-                            clearFocus()
-                            viewModel.searchQuery()
-                        },
-                        modifier = Modifier.onFocusChanged { isSearchFocused = it.isFocused }
-                    )
-                }
+            CenterAlignedTopAppBar(
+                title = {
+                    val colors = SearchBarDefaults.colors()
+
+                    Surface(
+                        shape = SearchBarDefaults.inputFieldShape,
+                        color = colors.containerColor,
+                        contentColor = contentColorFor(colors.containerColor),
+                        tonalElevation = SearchBarDefaults.TonalElevation,
+                        shadowElevation = SearchBarDefaults.ShadowElevation
+                    ) {
+                        SearchField(
+                            textFieldState = textFieldState,
+                            searchBarState = searchBarState,
+                            onSearch = {
+                                clearFocus()
+                                viewModel.searchQuery()
+                            },
+                            modifier = Modifier.onFocusChanged { isSearchFocused = it.isFocused }
+                        )
+                    }
+                },
+                scrollBehavior = searchScrollBehavior
             )
         },
         snackbarHost = {
